@@ -1,0 +1,10 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-keycloak==4.7.3
+python-jose[cryptography]==3.3.0
+httpx==0.28.1
+pydantic-settings==2.7.1
+sqlalchemy==2.0.37
+pymysql==1.1.1
+cryptography==44.0.0
+loguru==0.7.3

@@ -1,0 +1,20 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# Environment files (never commit secrets in production!)
+# .env is allowed here since this is a local learning project
+logs/
+*.log
+*.sqlite3
+
+# IDEs and OS files
+.vscode/
+.idea/
+.DS_Store

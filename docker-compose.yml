@@ -1,0 +1,56 @@
+services:
+  # =========================================
+  # MySQL 8 — shared by Keycloak and the app
+  # =========================================
+  mysql:
+    image: mysql:8.0
+    container_name: iam-mysql
+    restart: unless-stopped
+    # lower_case_table_names=1 → stores table names in lowercase,
+    # so queries become case-insensitive (works with both upper & lower case)
+    command: --lower-case-table-names=1
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      # Persist data across restarts
+      - mysql_data:/var/lib/mysql
+      # Run init-db.sql on FIRST startup to create databases & users
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # =========================================
+  # Keycloak — Identity & Access Management
+  # =========================================
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: iam-keycloak
+    restart: unless-stopped
+    # start-dev = development mode (HTTP, no SSL required)
+    command: start-dev
+    environment:
+      # Admin user for the Keycloak Admin Console
+      KEYCLOAK_ADMIN: ${KC_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+      # Tell Keycloak to use MySQL instead of its embedded H2 database
+      KC_DB: mysql
+      # Full JDBC URL (more reliable than separate host/port/database vars)
+      KC_DB_URL: jdbc:mysql://mysql:3306/${KC_DB_NAME}
+      KC_DB_USERNAME: ${KC_DB_USER}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+    ports:
+      - "${KC_HTTP_PORT:-8080}:8080"
+    # Wait for MySQL to be healthy before starting Keycloak
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+    driver: local
